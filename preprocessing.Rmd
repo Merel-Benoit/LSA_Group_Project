@@ -80,7 +80,35 @@ missing_summary %>%
   theme_minimal()
 ```
 ```{r}
+# Filteren van rijen en kolommen
+NB_clean <- NB_data_merged %>%
+  # Bewaar alleen mensen die medisch onderzocht zijn (2) en volwassen zijn (20+)
+  filter(RIDSTATR == "2", RIDAGEYR >= 20) %>%
+  # Verwijder kolommen die voor meer dan 50% leeg zijn
+  select(where(~ mean(is.na(.x)) <= 0.80))
+# de treshold zien we bij de 80% en dat zijn veel dubbele waarden
 
+# Bekijk hoeveel rijen en kolommen er nu over zijn
+dim(NB_clean)
 ```
+```{r}
+top_share <- function(x) {
+  x <- na.omit(x)
+  if (length(x) == 0) return(1)
+  max(table(x)) / length(x)
+}
+
+NB_clean <- NB_clean %>%
+  # Verwijder kolommen waarin 1 waarde > 95% van de metingen uitmaakt (ook constante kolommen)
+  select(where(~ top_share(.x) <= 0.95)) %>%
+  # Verwijder NHANES commentaarkolommen voor detectielimiet (eindigen op LC)
+  select(-ends_with("LC"))
+
+# Bekijk hoeveel rijen en kolommen er nu nog over zijn
+dim(NB_clean)
+```
+
+
+
 
 
