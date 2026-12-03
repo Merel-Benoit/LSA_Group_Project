@@ -1,0 +1,197 @@
+variable,label,component,log2_transformed,type
+SEQN,Respondent sequence number,Demographics,FALSE,numeric
+SDDSRVYR,Data release cycle,Demographics,FALSE,numeric
+WTINT2YR,Full sample 2-year interview weight,Demographics,FALSE,numeric
+WTMEC2YR,Full sample 2-year MEC exam weight,Demographics,FALSE,numeric
+SDMVSTRA,Masked variance pseudo-stratum,Demographics,FALSE,numeric
+SDMVPSU,Masked variance pseudo-PSU,Demographics,FALSE,numeric
+WTPH2YR,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_HDL_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTSAF2YR,Fasting Subsample 2 Year MEC Weight,Laboratory,FALSE,numeric
+WTPH2YR_TCHOL_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_CBC_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_FAR_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_FERTIN_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_FOLATE_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_FFMR_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_GHB_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_HEPA_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_HEPB_S_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_HEPBD_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_HEPC_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_HEPE_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_HSCRP_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTSAF2YR_INS_L,Fasting Subsample 2 Year MEC Weight,Laboratory,FALSE,numeric
+WTPH2YR_PBCD_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_IHGEM_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTSPF2YR,PFAS subsample weight,Laboratory,FALSE,numeric
+WTSAF2YR_GLU_L,Fasting Subsample 2 Year MEC Weight,Laboratory,FALSE,numeric
+WTPH2YR_FOLFMS_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_TST_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_BIOPRO_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_TFR_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTPH2YR_VID_L,Phlebotomy 2 Year Weight,Laboratory,FALSE,numeric
+WTSVOC2Y,VOC Subsample Weight,Laboratory,FALSE,numeric
+RIAGENDR,Gender,Demographics,FALSE,categorical
+RIDAGEYR,Age in years at screening,Demographics,FALSE,numeric
+RIDRETH1,Race/Hispanic origin,Demographics,FALSE,categorical
+RIDRETH3,Race/Hispanic origin w/ NH Asian,Demographics,FALSE,categorical
+RIDEXMON,Six-month time period,Demographics,FALSE,categorical
+DMQMILIZ,Served active duty in US Armed Forces,Demographics,FALSE,categorical
+DMDBORN4,Country of birth,Demographics,FALSE,categorical
+DMDEDUC2,Education level - Adults 20+,Demographics,FALSE,categorical
+DMDMARTZ,Marital status,Demographics,FALSE,categorical
+DMDHHSIZ,Total number of people in the Household,Demographics,FALSE,categorical
+INDFMPIR,Ratio of family income to poverty,Demographics,FALSE,numeric
+BPAOCSZ,Coded cuff size - oscillometric,Examination,FALSE,categorical
+BPXOPLS1,Pulse - 1st oscillometric reading,Examination,FALSE,numeric
+BPXOPLS2,Pulse - 2nd oscillometric reading,Examination,FALSE,numeric
+BPXOPLS3,Pulse - 3rd oscillometric reading,Examination,FALSE,numeric
+BMDSTATS,Body Measures Component Status Code,Examination,FALSE,categorical
+BMXWT,Weight (kg),Examination,TRUE,numeric
+BMXHT,Standing Height (cm),Examination,FALSE,numeric
+BMXBMI,Body Mass Index (kg/m**2),Examination,TRUE,numeric
+BMXLEG,Upper Leg Length (cm),Examination,FALSE,numeric
+BMXARML,Upper Arm Length (cm),Examination,FALSE,numeric
+BMXARMC,Arm Circumference (cm),Examination,FALSE,numeric
+BMXWAIST,Waist Circumference (cm),Examination,FALSE,numeric
+BMXHIP,Hip Circumference (cm),Examination,TRUE,numeric
+URXUMA,"Albumin, urine (ug/mL)",Laboratory,TRUE,numeric
+URXUCR,"Creatinine, urine (mg/dL)",Laboratory,TRUE,numeric
+URDACT,Albumin creatinine ratio (mg/g),Laboratory,TRUE,numeric
+LBXBA,Butyrylcholinesterase Activity (U/mL),Laboratory,FALSE,numeric
+LBXCH,Butyrylcholinesterase Con (ng/mL),Laboratory,FALSE,numeric
+LBDHDD,Direct HDL-Cholesterol (mg/dL),Laboratory,TRUE,numeric
+LBXTLG,Triglyceride (mg/dL),Laboratory,TRUE,numeric
+LBDLDL,"LDL-Cholesterol, Friedewald (mg/dL)",Laboratory,FALSE,numeric
+LBXTC,Total Cholesterol (mg/dL),Laboratory,FALSE,numeric
+LBXWBCSI,White blood cell count (1000 cells/uL),Laboratory,TRUE,numeric
+LBXLYPCT,Lymphocyte percent (%),Laboratory,FALSE,numeric
+LBXMOPCT,Monocyte percent (%),Laboratory,TRUE,numeric
+LBXNEPCT,Segmented neutrophils percent (%),Laboratory,FALSE,numeric
+LBXEOPCT,Eosinophils percent (%),Laboratory,TRUE,numeric
+LBXBAPCT,Basophils percent (%),Laboratory,TRUE,numeric
+LBDLYMNO,Lymphocyte number (1000 cells/uL),Laboratory,TRUE,numeric
+LBDMONO,Monocyte number (1000 cells/uL),Laboratory,TRUE,numeric
+LBDNENO,Segmented neutrophils num (1000 cell/uL),Laboratory,TRUE,numeric
+LBDEONO,Eosinophils number (1000 cells/uL),Laboratory,TRUE,numeric
+LBDBANO,Basophils number (1000 cells/uL),Laboratory,FALSE,categorical
+LBXRBCSI,Red blood cell count (million cells/uL),Laboratory,FALSE,numeric
+LBXHGB,Hemoglobin (g/dL),Laboratory,FALSE,numeric
+LBXHCT,Hematocrit (%),Laboratory,FALSE,numeric
+LBXMCVSI,Mean cell volume (fL),Laboratory,FALSE,numeric
+LBXMC,Mean Cell Hgb Conc. (g/dL),Laboratory,FALSE,numeric
+LBXMCHSI,Mean cell hemoglobin (pg),Laboratory,FALSE,numeric
+LBXRDW,Red cell distribution width (%),Laboratory,TRUE,numeric
+LBXPLTSI,Platelet count (1000 cells/uL),Laboratory,FALSE,numeric
+LBXMPSI,Mean platelet volume (fL),Laboratory,FALSE,numeric
+LBXNRBC,Nucleated red blood cells (/100 WBC),Laboratory,TRUE,numeric
+LBXCOT,"Cotinine, Serum (ng/mL)",Laboratory,TRUE,numeric
+LBXHCOT,"Hydroxycotinine, Serum (ng/mL)",Laboratory,TRUE,numeric
+PHAFSTHR,Total length of 'food fast' (hours),Laboratory,FALSE,numeric
+PHAFSTMN,Total length of 'food fast' (minutes),Laboratory,FALSE,numeric
+PHDSESNZ,Session in which SP was examined,Laboratory,FALSE,categorical
+LBXPAN,alpha-Linolenic acid (C18:3n-3) (%),Laboratory,TRUE,numeric
+LBXP1A,Arachidic acid (C20:0) (%),Laboratory,FALSE,numeric
+LBXPRA,Arachidonic acid (C20:4n-6) (%),Laboratory,FALSE,numeric
+LBXPDA,Docosanoic acid (C22:0) (%),Laboratory,FALSE,numeric
+LBXPHA,Docosahexaenoic acid (C22:6n-3) (%),Laboratory,FALSE,numeric
+LBXPD3,Docosapentaenoic acid 3 (C22:5n-3) (%),Laboratory,FALSE,numeric
+LBXPD6,Docosapentaenoic acid (C22:5n-6) (%),Laboratory,FALSE,numeric
+LBXPTA,Docosatetraenoic acid (C22:4n-6) (%),Laboratory,FALSE,numeric
+LBXPED,"11,14-Eicosadienoic acid (C20:2n6) (%)",Laboratory,FALSE,numeric
+LBXP1E,11-Eicosenoic acid (C20:1n-9) (%),Laboratory,TRUE,numeric
+LBXPPE,Eicosapentaenoic acid (C20:5n-3) (%),Laboratory,TRUE,numeric
+LBXPLG,gamma-Linolenic acid (C18:3n-6) (%),Laboratory,TRUE,numeric
+LBXPGH,homo-gamma-Linolenic acid(C20:3n-6) (%),Laboratory,TRUE,numeric
+LBXP1G,Tetracosanoic acid (C24:0) (%),Laboratory,FALSE,numeric
+LBXPNL,Linoleic acid (C18:2n-6) (%),Laboratory,FALSE,numeric
+LBXPMR,Myristic acid (C14:0) (%),Laboratory,TRUE,numeric
+LBXPNR,15-Tetracosenoic acid (C24:1n9) (%),Laboratory,FALSE,numeric
+LBXPOL,Oleic acid (C18:1n-9) (%),Laboratory,FALSE,numeric
+LBXPPL,Palmitoleic acid (16:1n-7) (%),Laboratory,TRUE,numeric
+LBXPPM,Palmitic acid (C16:0) (%),Laboratory,TRUE,numeric
+LBXPST,Stearic acid (C18:0) (%),Laboratory,TRUE,numeric
+LBDRFO,RBC folate (ng/mL),Laboratory,TRUE,numeric
+LBDRF7SI,"Total Folate, RBC (nmol/L)",Laboratory,TRUE,numeric
+LBXRF1SI,"5-Methyl-tetrahydrofolate, RBC (nmol/L)",Laboratory,TRUE,numeric
+LBXRF2SI,"Folic acid, RBC (nmol/L)",Laboratory,TRUE,numeric
+LBDRF2LC,"Folic acid, RBC cmt",Laboratory,FALSE,categorical
+LBXRF3SI,"5-Formyl-tetrahydrofolate, RBC (nmol/L)",Laboratory,TRUE,numeric
+LBDRF3LC,"5-Formyl-tetrahydrofolate, RBC cmt",Laboratory,FALSE,categorical
+LBXRF4SI,"Tetrahydrofolate, RBC (nmol/L)",Laboratory,TRUE,numeric
+LBXRF5SI,"5,10-Methenyl-tetrahydrofolate (nmol/L)",Laboratory,TRUE,numeric
+LBDRF5LC,"5,10-Methenyl-tetrahydrofolate, RBC cmt",Laboratory,FALSE,categorical
+LBXRF6SI,"MeFox oxidation product, RBC (nmol/L)",Laboratory,TRUE,numeric
+LBXGH,Glycohemoglobin (%),Laboratory,TRUE,numeric
+LBXHA,Hepatitis A antibody,Laboratory,FALSE,categorical
+LBXHBS,Hepatitis B Surface Antibody,Laboratory,FALSE,categorical
+LBXHBC,Hepatitis B core antibody,Laboratory,FALSE,categorical
+LBDHEG,Hepatitis E IgG (anti-HEV),Laboratory,FALSE,categorical
+LBXHSCRP,HS C-Reactive Protein (mg/L),Laboratory,TRUE,numeric
+LBXIN,Insulin (uU/mL),Laboratory,TRUE,numeric
+LBXBPB,Blood lead (ug/dL),Laboratory,TRUE,numeric
+LBXBCD,Blood cadmium (ug/L),Laboratory,TRUE,numeric
+LBXTHG,"Blood mercury, total (ug/L)",Laboratory,TRUE,numeric
+LBXBSE,Blood selenium (ug/L),Laboratory,TRUE,numeric
+LBXBMN,Blood manganese (ug/L),Laboratory,TRUE,numeric
+LBXIHG,"Mercury, inorganic (ug/L)",Laboratory,TRUE,numeric
+LBXBGM,"Mercury, methyl (ug/L)",Laboratory,TRUE,numeric
+LBXGLU,Fasting Glucose (mg/dL),Laboratory,TRUE,numeric
+LBDFOT,Serum total folate (ng/mL),Laboratory,TRUE,numeric
+LBXSF1SI,5-Methyl-tetrahydrofolate (nmol/L),Laboratory,TRUE,numeric
+LBXSF2SI,Folic acid (nmol/L),Laboratory,TRUE,numeric
+LBXSF4SI,Tetrahydrofolate (nmol/L),Laboratory,TRUE,numeric
+LBXSF6SI,Mefox oxidation product (nmol/L),Laboratory,TRUE,numeric
+LBX17H,17a-hydroxyprogesterone (ng/dL),Laboratory,TRUE,numeric
+LBXAND,Androstenedione (ng/dL),Laboratory,TRUE,numeric
+LBXAMH,Anti-Mullerian hormone (ng/mL),Laboratory,TRUE,numeric
+LBXDHE,DHEAS (µg/dL),Laboratory,TRUE,numeric
+LBXEST,Estradiol (pg/mL),Laboratory,TRUE,numeric
+LBXESO,Estrone (ng/dL),Laboratory,TRUE,numeric
+LBXES1,Estrone Sulfate (pg/mL),Laboratory,TRUE,numeric
+LBXFSH,Follicle Stimulating Hormone (mIU/mL),Laboratory,TRUE,numeric
+LBXLUH,Luteinizing Hormone (mIU/mL),Laboratory,TRUE,numeric
+LBXPG4,Progesterone (ng/dL),Laboratory,TRUE,numeric
+LBXSHBG,SHBG (nmol/L),Laboratory,TRUE,numeric
+LBXTST,"Testosterone, total (ng/dL)",Laboratory,TRUE,numeric
+LBXSATSI,Alanine Aminotransferase (ALT) (IU/L),Laboratory,TRUE,numeric
+LBXSAL,"Albumin, refrigerated serum (g/dL)",Laboratory,FALSE,numeric
+LBXSAPSI,Alkaline Phosphatase (ALP) (IU/L),Laboratory,TRUE,numeric
+LBXSASSI,Aspartate Aminotransferase (AST) (IU/L),Laboratory,TRUE,numeric
+LBXSC3SI,Bicarbonate (mmol/L),Laboratory,FALSE,numeric
+LBXSBU,Blood Urea Nitrogen (mg/dL),Laboratory,TRUE,numeric
+LBXSCLSI,Chloride (mmol/L),Laboratory,FALSE,numeric
+LBXSCK,Creatine Phosphokinase (CPK) (U/L),Laboratory,TRUE,numeric
+LBXSCR,"Creatinine, refrigerated serum (mg/dL)",Laboratory,TRUE,numeric
+LBXSGB,Globulin (g/dL),Laboratory,FALSE,numeric
+LBXSGTSI,Gamma Glutamyl Transferase (GGT) (IU/L),Laboratory,TRUE,numeric
+LBXSIR,"Iron, refrigerated serum (µg/dL)",Laboratory,FALSE,numeric
+LBXSLDSI,Lactate Dehydrogenase (LDH) (U/L),Laboratory,TRUE,numeric
+LBXMAGN,Magnesium (mg/dL),Laboratory,FALSE,numeric
+LBXSOSSI,Osmolality (mmol/Kg),Laboratory,FALSE,numeric
+LBXSPH,Phosphorus (mg/dL),Laboratory,FALSE,numeric
+LBXSKSI,Potassium (mmol/L),Laboratory,FALSE,numeric
+LBXSNASI,Sodium (mmol/L),Laboratory,FALSE,numeric
+LBXSTB,Total Bilirubin (mg/dL),Laboratory,TRUE,numeric
+LBXSCA,Total Calcium (mg/dL),Laboratory,FALSE,numeric
+LBDSCASI,Total Calcium (mmol/L),Laboratory,FALSE,numeric
+LBXSTP,Total Protein (g/dL),Laboratory,FALSE,numeric
+LBXSUA,Uric acid (mg/dL),Laboratory,FALSE,numeric
+LBXVIDMS,25OHD2+25OHD3 (nmol/L),Laboratory,TRUE,numeric
+LBXVD2MS,25OHD2 (nmol/L),Laboratory,TRUE,numeric
+LBXVD3MS,25OHD3 (nmol/L),Laboratory,TRUE,numeric
+LBXVE3MS,epi-25OHD3 (nmol/L),Laboratory,TRUE,numeric
+ALQ111,Ever had a drink of any kind of alcohol,Questionnaire,FALSE,categorical
+ALQ121,Past 12 mos how often drink alc bev,Questionnaire,FALSE,numeric
+ALQ130,Avg # alcoholic drinks/day/past 12 mos,Questionnaire,TRUE,numeric
+ALQ142,# days have 4/5 drinks/past 12 mos,Questionnaire,FALSE,numeric
+ALQ151,Ever have 4/5 or more drinks every day,Questionnaire,FALSE,categorical
+DBQ930,Main meal planner/preparer,Questionnaire,FALSE,categorical
+DBQ935,Shared meal planning/preparing duty,Questionnaire,FALSE,categorical
+DBQ940,Main food shopper,Questionnaire,FALSE,categorical
+DBQ945,Shared food shopping duty,Questionnaire,FALSE,categorical
+SBP_mean,NA,NA,FALSE,numeric
+DBP_mean,NA,NA,FALSE,numeric
+age_group,NA,NA,FALSE,categorical
+n_extreme_values,NA,NA,FALSE,numeric
