@@ -124,6 +124,132 @@ The approach depends on the analysis you intend to perform:
 2. Imputation: Filling in missing values using, for example, the mean or median (for numerical data) or the mode (for categorical data). For more complex analyses, multiple imputation (MICE) can be employed.
 3. Removing rows (listwise deletion): Retaining only those rows that are complete for all variables selected for your study. Note, however, that this can lead to selective attrition (bias) if the data are not missing at random.
 
+#Dealing with missing values
+Based on the horizontal bar chart in R, we have set a threshold of 75%. (Features with more than 75% missing values will be removed from our dataset.)
+```{r}
+# Bereken het aantal en percentage ontbrekende waarden per kolom
+missing_count   <- colSums(is.na(df))
+missing_percent <- missing_count / nrow(df) * 100
+
+# Combineer ze in een tabel
+missing_info <- data.frame(
+  `Number of NaN`  = missing_count,
+  `Percentage (%)` = missing_percent,
+  check.names = FALSE
+)
+missing_info <- missing_info[order(missing_info$`Percentage (%)`, decreasing = TRUE), ]
+
+# Toon de 20 kolommen met de meeste ontbrekende waarden
+cat("First 20 rows with the most missing values:\n")
+display(head(missing_info, 20))   # in een gewone R-console: print(head(missing_info, 20))
+
+# Toon hoeveel kolommen geen ontbrekende waarden bevatten
+volledige_kolommen <- sum(missing_count == 0)
+cat(sprintf("\nNumber of columns without missing values: %d van de %d\n",
+            volledige_kolommen, ncol(df)))
+```
+
+```{r}
+# 1. Bewaar de oorspronkelijke dataset, zodat we kunnen berekenen hoeveel rijen en kolommen verwijderd zijn.
+#    (In R maakt een toewijzing al een kopie, dus df blijft ongewijzigd.)
+df_clean <- df
+
+# 2. Behoud alleen de personen die het medisch onderzoek effectief hebben gedaan (RIDSTATR == 2)
+df_clean <- df_clean[which(df_clean$RIDSTATR == 2), ]
+
+# 3. Verwijder alleen de kolommen die voor meer dan 80% leeg zijn.
+# Reden: The horizontal bar chart in R shows that there is almost no data left beyond the 80% mark - FOUT?.
+# Since blood tests in the NHANES dataset are performed on only one-third of the patients,
+# a 50% threshold would result in the loss of valuable information.
+niet_leeg  <- colSums(!is.na(df_clean))
+df_clean   <- df_clean[, niet_leeg >= nrow(df_clean) * 0.20, drop = FALSE]
+
+# 4. Print de oude en nieuwe aantallen
+cat(sprintf("Original dimensions: %d rows, %d columns\n", nrow(df), ncol(df)))
+cat(sprintf("New dimensions: %d rows, %d columns\n", nrow(df_clean), ncol(df_clean)))
+cat(sprintf("Removed columns: %d\n", ncol(df) - ncol(df_clean)))
+cat(sprintf("Removed rows: %d\n", nrow(df) - nrow(df_clean)))
+```
+
+```{r}
+install.packages("patchwork")
+library(ggplot2)
+library(patchwork)
+
+# 1. Selecteer de relevante fysiologische variabelen voor de PCA
+df$MEAN_DIA_BP <- rowMeans(df[, c("BPXODI1", "BPXODI2", "BPXODI3")], na.rm = TRUE)
+df$MEAN_DIA_BP[is.nan(df$MEAN_DIA_BP)] <- NA   # rijen zonder enige meting -> NA
+relevant_num_cols <- c("BMXBMI", "MEAN_SYS_BP", "MEAN_DIA_BP", "BMXWT", "BMXHT")
+
+# Tijdelijke imputatie (mediaan) & schaling enkel voor deze PCA-visualisatie
+X_pca <- as.data.frame(lapply(df[relevant_num_cols], function(x) {
+  x[is.na(x)] <- median(x, na.rm = TRUE)
+  x
+}))
+X_pca_scaled <- scale(X_pca)
+
+# 2. PCA uitvoeren
+pca     <- prcomp(X_pca_scaled, center = FALSE, scale. = FALSE)
+coords  <- pca$x[, 1:2]
+var_exp <- (pca$sdev^2 / sum(pca$sdev^2)) * 100
+
+seqn_breaks <- quantile(df$SEQN, probs = seq(0, 1, length.out = 4), na.rm = TRUE)
+
+df_pca <- data.frame(
+  PC1 = coords[, 1],
+  PC2 = coords[, 2],
+  `Geslacht (Biologie)` = factor(df$RIAGENDR),
+  `BMI_categorie (Biologie)` = cut(df$BMXBMI,
+                                   breaks = c(0, 18.5, 25, 30, 100),
+                                   labels = c("Ondergewicht (<18.5)", "Normaal (18.5-25)",
+                                              "Overgewicht (25-30)", "Obesitas (30+)")),
+  `SEQN_groep (Technisch)` = cut(df$SEQN, breaks = seqn_breaks,
+                                 labels = c("Batch 1", "Batch 2", "Batch 3"),
+                                 include.lowest = TRUE),
+  check.names = FALSE
+)
+
+# 3. Visualisatie: 3 plots naast elkaar (Geslacht, BMI-categorie en Batch)
+x_lab <- sprintf("PC1 (%.1f%% variantie)", var_exp[1])
+y_lab <- sprintf("PC2 (%.1f%% variantie)", var_exp[2])
+
+maak_plot <- function(kleurvar, titel, kleurschaal) {
+  ggplot(df_pca, aes(x = PC1, y = PC2, colour = .data[[kleurvar]])) +
+    geom_point(alpha = 0.5, size = 0.8) +
+    kleurschaal +
+    labs(title = titel, x = x_lab, y = y_lab, colour = kleurvar) +
+    theme_bw() +
+    theme(
+      plot.title       = element_text(size = 13, face = "bold"),
+      panel.grid.major = element_line(linetype = "dashed", colour = "grey80"),
+      panel.grid.minor = element_blank()
+    ) +
+    guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1)))
+}
+
+# Plot 1: Geslacht
+p1 <- maak_plot("Geslacht (Biologie)", "Biologie: Geslacht (RIAGENDR)",
+                scale_colour_brewer(palette = "Set1"))
+
+# Plot 2: BMI-categorieën (in plaats van leeftijd!)
+p2 <- maak_plot("BMI_categorie (Biologie)", "Biologie: BMI-categorie (BMXBMI)",
+                scale_colour_viridis_d())
+
+# Plot 3: Technische factor (SEQN)
+p3 <- maak_plot("SEQN_groep (Technisch)", "Technisch: Opnamevolgorde (SEQN)",
+                scale_colour_brewer(palette = "Dark2"))
+
+# Figuurgrootte in een Jupyter-notebook met R-kernel (vergelijkbaar met figsize=(20, 6))
+options(repr.plot.width = 20, repr.plot.height = 6)
+
+(p1 | p2 | p3) +
+  plot_annotation(
+    title = "PCA op Cardiometabole Variabelen: Biologisch Effect vs. Technische Factor",
+    theme = theme(plot.title = element_text(size = 15, face = "bold", hjust = 0.5))
+  )
+```
+
+
 #further preprocessing happens in Python 
 
 ```{r}
