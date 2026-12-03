@@ -1,0 +1,303 @@
+# Research question
+
+Which laboratory biomarkers differ between obese (BMI ≥ 30) and normal-weight (18.5 ≤ BMI < 25) adults, after adjusting for age and sex?
+
+In this part, we take an exploratory, data-driven approach, similar to a differential expression analysis (DEA), using one biomarker per test. We compare the obese group with the normal-weight group for many lab biomarkers at once. Because we run many tests, we must correct for multiple testing.
+
+Summary of the design:
+Contrast of interest: obese (BMI >= 30) vs normal weight (BMI >= 18 and BMI<25)
+Model per feature: `lm(log2(biomarker) ~ obesity + age + sex)`
+Tested coefficient: `obesityobese` = adjusted log2 fold change (obese / normal)
+Correction: Benjamini-Hochberg (FDR 5%)
+
+**Why adjust for age and sex?** In our Part 1 PCA, age and sex were the two biggest sources of variation in the lab data. Many biomarkers also depend strongly on age or sex, for example creatinine, haemoglobin and the sex hormones. Our two groups differ a bit in age and sex (see the table below), so part of an unadjusted difference could come from age or sex instead of obesity. Adding them as covariates also removes a lot of unexplained variance, which makes each test more precise. Age was also the confounder we used in Part 2, so the two parts stay consistent.
+
+**Why a linear model per feature and not limma?** A t-test is a special case of a linear model, and `lm` lets us add covariates easily. limma's main advantage (empirical Bayes shrinkage of the variance) matters when groups are small. Here every group has more than 1000 participants, so a plain `lm` per feature gives practically the same result and is easier to explain.
+
+# 1. Load the data
+
+```{r}
+library(tidyverse)
+
+df <- read_csv("volledige_data_voor_R.csv", guess_max = 12000)
+
+codebook <- read_csv("data/NHANES_20212023_codebook_filtered 1.csv")
+```
+
+# 2. Select participants and define the two groups
+
+We use the same adult population as Part 2 (age ≥ 20). We also exclude pregnant women (`RIDEXPRG == 1`), because pregnancy changes both body weight and many blood values. Overweight (25–30) and underweight (< 18.5) participants are left out, so we compare two clearly separated groups.
+
+```{r}
+df_mt <- df %>%
+  filter(RIDAGEYR >= 20,
+         is.na(RIDEXPRG) | RIDEXPRG != 1,           # remove pregnant women
+         !is.na(BMXBMI)) %>%
+  mutate(obesity = case_when(
+           BMXBMI >= 18.5 & BMXBMI < 25 ~ "normal",
+           BMXBMI >= 30                 ~ "obese",
+           TRUE                         ~ NA_character_)) %>%
+  filter(!is.na(obesity)) %>%
+  mutate(obesity  = factor(obesity, levels = c("normal", "obese")),  # normal = reference
+         RIAGENDR = factor(RIAGENDR))
+
+# Group sizes and the distribution of the covariates per group
+df_mt %>%
+  group_by(obesity) %>%
+  summarise(n = n(),
+            mean_age = round(mean(RIDAGEYR), 1),
+            percent_female = round(mean(RIAGENDR == "female") * 100, 1))
+```
+
+# 3. Select the features to test
+
+## 3a. Candidate features
+
+As candidates we take all continuous laboratory measurements (variable codes starting with `LBX`, `LBD`, `URX`, `URD`). We leave out:
+
+- comment-code columns (ending in `LC`) and the SI-unit duplicates (ending in `SI`)
+- survey weights and categorical lab results (≤ 10 different values, e.g. hepatitis tests)
+
+```{r}
+lab_vars <- names(df_mt)[str_detect(names(df_mt), "^(LBX|LBD|URX|URD)") &
+                         !str_detect(names(df_mt), "(LC|SI|L)$")]
+
+candidates <- lab_vars[sapply(df_mt[lab_vars], function(x)
+  is.numeric(x) && n_distinct(x, na.rm = TRUE) > 10)]
+
+length(candidates)
+```
+
+## 3b. Remove uninformative features (without using the group labels)
+
+The filter must not depend on the group labels. Otherwise we would select features that already look different between the groups, which inflates the number of false positives. All three criteria below are therefore computed on all selected participants together, ignoring the `obesity` column:
+
+1. **Too many missing values.** We keep only features measured in ≥ 75% of the participants. This removes the subsamples which cover only about 20–50% of the participants and would make the tests incomparable.
+2. **No variation.** We drop features where ≥ 50% of the values are identical. In practice these are analytes that are mostly below the detection limit (a fixed value is filled in) or mostly zero.
+3. **Duplicates.** We drop variables that measure the same analyte twice. Two are the same value in another unit: albumin (`URXUMS` = `URXUMA`) and urine creatinine (`URXCRS` = `URXUCR`). The third is total cholesterol, which appears from two assays (`LBXSCH` vs `LBXTC`, r = 0.99). Testing the same thing twice would count one finding twice.
+
+```{r}
+feature_filter <- tibble(
+  feature       = candidates,
+  frac_observed = sapply(df_mt[candidates], function(x) mean(!is.na(x))),
+  frac_mode     = sapply(df_mt[candidates], function(x) {
+                    x <- x[!is.na(x)]
+                    max(table(x)) / length(x)          # share of the most frequent value
+                  })
+)
+
+duplicates <- c("URXUMS", "URXCRS", "LBXSCH")
+
+features <- feature_filter %>%
+  filter(frac_observed >= 0.75,
+         frac_mode < 0.50,
+         !feature %in% duplicates) %>%
+  pull(feature)
+
+cat("Candidate features:          ", length(candidates), "\n")
+cat("Removed (< 75% observed):    ", sum(feature_filter$frac_observed < 0.75), "\n")
+cat("Removed (>= 50% same value): ", sum(feature_filter$frac_observed >= 0.75 &
+                                         feature_filter$frac_mode >= 0.50), "\n")
+cat("Removed (duplicates):        ", length(duplicates), "\n")
+cat("Number of features TESTED:   ", length(features), "\n")
+```
+
+## 3c. Log2 transformation
+
+Most lab concentrations are right-skewed (cfr. Part 1). Following the DEA approach, we log2-transform every feature. This makes the distributions more symmetric. It also turns the obesity coefficient into a log2 fold change, which can be compared across features, whatever their unit. A few features (eosinophil count and percentage) contain zeros. For those we first add half of the smallest positive value, because log2(0) does not exist.
+
+```{r}
+log2_safe <- function(x) {
+  if (min(x, na.rm = TRUE) <= 0) x <- x + min(x[x > 0], na.rm = TRUE) / 2
+  log2(x)
+}
+
+df_mt <- df_mt %>% mutate(across(all_of(features), log2_safe))
+```
+
+# 4. One linear model per feature
+
+For each feature we fit the same model and keep only the coefficient of the contrast (obese vs normal). Each model uses the participants that have a value for that feature, so `n` differs a little between features.
+
+```{r}
+fit_one_feature <- function(feature) {
+  dat <- df_mt %>%
+    select(y = all_of(feature), obesity, RIDAGEYR, RIAGENDR) %>%
+    drop_na()
+
+  fit  <- lm(y ~ obesity + RIDAGEYR + RIAGENDR, data = dat)
+  coef <- summary(fit)$coefficients["obesityobese", ]
+  ci   <- confint(fit)["obesityobese", ]
+
+  tibble(feature = feature,
+         n       = nrow(dat),
+         log2FC  = coef["Estimate"],
+         ci_low  = ci[1],
+         ci_high = ci[2],
+         t_value = coef["t value"],
+         p_value = coef["Pr(>|t|)"])
+}
+
+results <- map_dfr(features, fit_one_feature)
+head(results)
+```
+
+## Model assumptions (example)
+
+We cannot inspect all the diagnostic plots one by one, so we show them for the most significant feature as an example. With 1500–2500 participants per group, the t-test on the coefficient is robust against moderate deviations from normality (central limit theorem).
+
+```{r}
+top_feature <- results$feature[which.min(results$p_value)]
+example_fit <- lm(as.formula(paste(top_feature, "~ obesity + RIDAGEYR + RIAGENDR")), data = df_mt)
+par(mfrow = c(2, 2))
+plot(example_fit)
+par(mfrow = c(1, 1))
+```
+
+# 5. Multiple testing correction
+
+With m tests at α = 0.05, the chance of at least one false positive (the family-wise error rate) is `1 - (1 - 0.05)^m` (Lesson 3). We also expect about `0.05 × m` false positives if we do not correct at all:
+
+```{r}
+m <- length(features)
+cat("Number of tests m:                     ", m, "\n")
+cat("FWER without correction:               ", round(1 - (1 - 0.05)^m, 3), "\n")
+cat("Expected false positives if no effect: ", 0.05 * m, "\n")
+```
+
+We use the **Benjamini-Hochberg (BH)** correction, which controls the **false discovery rate (FDR)**: the expected proportion of false positives among the features we call significant. This fits our study because it is exploratory. A FWER method such as Bonferroni would be very strict and would mainly cost power. With BH we accept that a small part (at most 5%) of our list may be false positives, in exchange for finding more true differences.
+
+```{r}
+results <- results %>%
+  mutate(p_BH         = p.adjust(p_value, method = "BH"),
+         percent_diff = (2^log2FC - 1) * 100) %>%      # obese vs normal, in %
+  left_join(codebook, by = c("feature" = "variable")) %>%
+  arrange(p_value)
+
+# How many features are significant before and after BH correction?
+cat("Significant without correction (p < 0.05):", sum(results$p_value < 0.05), "\n")
+cat("Significant after BH (FDR < 0.05):        ", sum(results$p_BH < 0.05), "\n")
+```
+
+Results table, sorted by p-value. `percent_diff` is the adjusted difference in the (geometric) mean of the obese group compared with the normal-weight group.
+
+```{r}
+results %>%
+  select(feature, label, n, log2FC, percent_diff, p_value, p_BH) %>%
+  mutate(across(c(log2FC, percent_diff), ~ round(.x, 2)),
+         across(c(p_value, p_BH), ~ signif(.x, 3))) %>%
+  print(n = Inf)
+
+write_csv(results, "data/part3_results_obese_vs_normal.csv")
+```
+
+# 6. Visualisation
+
+## 6a. P-value histogram
+
+Under the null hypothesis, p-values are uniformly distributed (flat histogram). A peak near 0 means that many features truly differ between the groups.
+
+```{r}
+ggplot(results, aes(x = p_value)) +
+  geom_histogram(breaks = seq(0, 1, 0.05), fill = "grey60", colour = "white") +
+  labs(title = "Distribution of the raw p-values",
+       x = "Raw p-value", y = "Number of features") +
+  theme_minimal()
+```
+
+## 6b. Volcano plot
+
+The x-axis shows the effect size (adjusted log2 fold change), and the y-axis shows the significance (-log10 p-value). Coloured points are significant after BH correction. The dashed line marks the BH threshold: every feature above this line is significant at FDR 5%. The 5 most significant features are labelled. The forest plot below shows the top 20 by name.
+
+```{r, fig.width = 9, fig.height = 6}
+results <- results %>%
+  mutate(direction = case_when(p_BH < 0.05 & log2FC > 0 ~ "higher in obese",
+                               p_BH < 0.05 & log2FC < 0 ~ "lower in obese",
+                               TRUE                     ~ "not significant (FDR)"),
+         short_label = str_trunc(str_remove(label, " \\(.*\\)$"), 30))
+
+# BH threshold on the raw p-value scale = largest raw p-value that is still significant after BH
+bh_threshold <- max(results$p_value[results$p_BH < 0.05])
+
+ggplot(results, aes(x = log2FC, y = -log10(p_value), colour = direction)) +
+  geom_point(size = 2, alpha = 0.8) +
+  geom_hline(yintercept = -log10(bh_threshold), linetype = "dashed", colour = "grey40") +
+  geom_vline(xintercept = 0, colour = "grey80") +
+  geom_text(data = slice_min(results, p_value, n = 5),
+            aes(label = short_label), size = 3, vjust = -0.8, show.legend = FALSE) +
+  scale_colour_manual(values = c("higher in obese" = "#D55E00",
+                                 "lower in obese"  = "#0072B2",
+                                 "not significant (FDR)" = "grey70")) +
+  scale_x_continuous(expand = expansion(mult = 0.15)) +   # extra space so labels are not cut off
+  labs(title = "Biomarkers in obese vs normal-weight adults (adjusted for age and sex)",
+       x = "log2 fold change (obese / normal weight)",
+       y = "-log10(p-value)", colour = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+## 6c. Effect sizes of the top 20 features
+
+The volcano plot shows significance. This plot shows how large the differences are, with 95% confidence intervals, in % difference between obese and normal weight.
+
+```{r, fig.width = 8, fig.height = 6}
+results %>%
+  slice_min(p_value, n = 20) %>%
+  mutate(across(c(log2FC, ci_low, ci_high), ~ (2^.x - 1) * 100),
+         short_label = fct_reorder(short_label, log2FC)) %>%
+  ggplot(aes(x = log2FC, y = short_label)) +
+  geom_vline(xintercept = 0, colour = "grey60") +
+  geom_errorbarh(aes(xmin = ci_low, xmax = ci_high), height = 0.3) +
+  geom_point(aes(colour = direction), size = 2, show.legend = FALSE) +
+  scale_colour_manual(values = c("higher in obese" = "#D55E00",
+                                 "lower in obese"  = "#0072B2")) +
+  labs(title = "Top 20 features: difference obese vs normal weight",
+       x = "% difference in geometric mean (95% CI), adjusted for age and sex",
+       y = NULL) +
+  theme_minimal()
+```
+
+# 7. Sensitivity check: what if we do not adjust?
+
+To show what the adjustment changes, we repeat the analysis with the simple model `lm(y ~ obesity)`. This is the same as a classical t-test with equal variances.
+
+```{r}
+p_simple <- sapply(features, function(f)
+  summary(lm(as.formula(paste(f, "~ obesity")), data = df_mt))$coefficients["obesityobese", "Pr(>|t|)"])
+
+comparison <- tibble(feature  = features,
+                     simple   = p.adjust(p_simple, method = "BH") < 0.05) %>%
+  left_join(results %>% transmute(feature, adjusted = p_BH < 0.05), by = "feature")
+
+table(simple_model = comparison$simple, adjusted_model = comparison$adjusted)
+
+# Features whose conclusion changes after adjustment
+comparison %>% filter(simple != adjusted) %>%
+  left_join(codebook, by = c("feature" = "variable"))
+```
+
+The features that only become significant after adjustment depend strongly on sex and/or age, for example haemoglobin and the pituitary hormones FSH and LH. In the simple model, their large sex/age variation hides the (smaller) obesity effect. After adjustment, that variation is removed from the residuals and the obesity effect becomes visible. This illustrates why we chose the adjusted model.
+
+# 8. Interpretation
+
+```{r, include = FALSE}
+n_BH   <- sum(results$p_BH < 0.05)
+n_up   <- sum(results$p_BH < 0.05 & results$log2FC > 0)
+n_down <- sum(results$p_BH < 0.05 & results$log2FC < 0)
+```
+
+We tested `r m` biomarkers. After Benjamini-Hochberg correction, **`r n_BH` of the `r m` biomarkers** differ significantly between obese and normal-weight adults at an FDR of 5% (`r n_up` higher and `r n_down` lower in the obese group). Without any correction, `r sum(results$p_value < 0.05)` features would have p < 0.05. The correction changes little here because most effects are very strong (tiny p-values). It mainly matters for the borderline features. Note that without correction we would expect about `r 0.05 * m` false positives among the `r m` tests if obesity had no effect at all.
+
+**How to formulate this correctly:**
+
+- *FDR meaning:* "Among the `r n_BH` biomarkers declared significant at FDR = 5%, we expect on average at most about `r round(0.05 * n_BH, 1)` (5%) to be false positives." The FDR is a statement about the **list** of findings. It does not tell us which individual biomarker is a false positive. Avoid "each biomarker has a 5% chance of being wrong".
+- *Association, not causation:* NHANES is cross-sectional (one measurement moment), so we can only say that obesity is **associated** with these biomarker levels, independent of age and sex. We cannot say that obesity causes the differences. The direction could even be the opposite, or both could be caused by a third factor.
+- *Statistical vs biological significance:* with ~3500 participants, even very small differences become significant. Therefore always report the effect size (`percent_diff`, forest plot) next to the adjusted p-value and discuss which differences are large enough to matter.
+- *Non-significant features:* a non-significant result does not prove that there is no difference. It only means that we could not detect one.
+
+**Limitations:**
+
+- Only age and sex are adjusted for. Other factors such as smoking, diabetes, medication, physical activity or income could still confound the associations (residual confounding).
+- The biomarkers are correlated with each other (e.g. haemoglobin and haematocrit, the lipid fractions), so the tests are not independent. BH remains valid under the positive correlation that is typical for these data.
+- For the sex hormones, the effect of obesity probably differs between men and women. Our model only corrects for sex additively and estimates one average effect.
+- The analysis is unweighted (survey weights not used), so the results describe our sample and not the whole US population. This choice is the same as in Parts 1 and 2.
