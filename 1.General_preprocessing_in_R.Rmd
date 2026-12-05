@@ -128,8 +128,8 @@ The approach depends on the analysis you intend to perform:
 Based on the horizontal bar chart in R, we have set a threshold of 75%. (Features with more than 75% missing values will be removed from our dataset.)
 ```{r}
 # Bereken het aantal en percentage ontbrekende waarden per kolom
-missing_count   <- colSums(is.na(df))
-missing_percent <- missing_count / nrow(df) * 100
+missing_count   <- colSums(is.na(NB_data_merged_as_factor))
+missing_percent <- missing_count / nrow(NB_data_merged_as_factor) * 100
 
 # Combineer ze in een tabel
 missing_info <- data.frame(
@@ -141,18 +141,18 @@ missing_info <- missing_info[order(missing_info$`Percentage (%)`, decreasing = T
 
 # Toon de 20 kolommen met de meeste ontbrekende waarden
 cat("First 20 rows with the most missing values:\n")
-display(head(missing_info, 20))   # in een gewone R-console: print(head(missing_info, 20))
+print(head(missing_info, 20))   # in een gewone R-console: print(head(missing_info, 20))
 
 # Toon hoeveel kolommen geen ontbrekende waarden bevatten
 volledige_kolommen <- sum(missing_count == 0)
 cat(sprintf("\nNumber of columns without missing values: %d van de %d\n",
-            volledige_kolommen, ncol(df)))
+            volledige_kolommen, ncol(NB_data_merged_as_factor)))
 ```
 
 ```{r}
 # 1. Bewaar de oorspronkelijke dataset, zodat we kunnen berekenen hoeveel rijen en kolommen verwijderd zijn.
 #    (In R maakt een toewijzing al een kopie, dus df blijft ongewijzigd.)
-df_clean <- df
+df_clean <- NB_data_merged_as_factor
 
 # 2. Behoud alleen de personen die het medisch onderzoek effectief hebben gedaan (RIDSTATR == 2)
 df_clean <- df_clean[which(df_clean$RIDSTATR == 2), ]
@@ -177,8 +177,8 @@ library(ggplot2)
 library(patchwork)
 
 # 1. Selecteer de relevante fysiologische variabelen voor de PCA
-df$MEAN_DIA_BP <- rowMeans(df[, c("BPXODI1", "BPXODI2", "BPXODI3")], na.rm = TRUE)
-df$MEAN_DIA_BP[is.nan(df$MEAN_DIA_BP)] <- NA   # rijen zonder enige meting -> NA
+NB_data_merged_as_factor$MEAN_DIA_BP <- rowMeans(df[, c("BPXODI1", "BPXODI2", "BPXODI3")], na.rm = TRUE)
+NB_data_merged_as_factor$MEAN_DIA_BP[is.nan(df$MEAN_DIA_BP)] <- NA   # rijen zonder enige meting -> NA
 relevant_num_cols <- c("BMXBMI", "MEAN_SYS_BP", "MEAN_DIA_BP", "BMXWT", "BMXHT")
 
 # Tijdelijke imputatie (mediaan) & schaling enkel voor deze PCA-visualisatie
@@ -253,7 +253,7 @@ options(repr.plot.width = 20, repr.plot.height = 6)
 #further preprocessing happens in Python 
 
 ```{r}
-write.csv(NB_data_merged_as_factor, file = "data/NB_data_cleaned_2.csv", row.names = FALSE)
+write.csv(NB_data_merged_as_factor, file = "data/NHANES_data_cleaned.csv", row.names = FALSE)
 ```
 
 
