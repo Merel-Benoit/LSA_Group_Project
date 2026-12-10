@@ -54,9 +54,7 @@ We use the same adult population as Part 2 (age >= 20). We also exclude pregnant
 
 ```{r}
 df_mt <- df %>%
-  filter(RIDSTATR == "2",                            # examined participants
-         RIDAGEYR >= 20,
-         is.na(RIDEXPRG) | RIDEXPRG != "1",           # remove pregnant women
+  filter(RIDAGEYR >= 20,
          !is.na(BMXBMI)) %>%
   mutate(obesity = case_when(
            BMXBMI >= 18.5 & BMXBMI < 25 ~ "normal",
@@ -71,7 +69,7 @@ df_mt %>%
   group_by(obesity) %>%
   summarise(n = n(),
             mean_age = round(mean(RIDAGEYR), 1),
-            percent_female = round(mean(RIAGENDR == "female") * 100, 1))
+            percent_female = round(mean(RIAGENDR == "2") * 100, 1))
 ```
 
 # 3. Select the features to test
@@ -150,7 +148,7 @@ tibble(kept    = remaining[pairs[, "row"]],
 
 ## 3c. Log2 transformation
 
-Following the DEA approach, we log2-transform every feature, for three reasons. (1) Many lab concentrations are right-skewed, with a long tail of high values. (2) On the original scale, the spread increases with the level, so the group with higher values also has a larger spread; after log2 the spread is more similar between the groups. (3) The obesity coefficient becomes a log2 fold change: a relative difference without a unit, which can be compared across all features (e.g. in the volcano plot). A few features (eosinophil count and percentage) contain zeros. For those we first add half of the smallest positive value, because log2(0) does not exist. The log2 values are stored in a new object `df_log`, so `df_mt` keeps the original values.
+Following the DEA approach, we log2-transform every feature, for two reasons. (1) On the original scale, the spread increases with the level, so the group with higher values also has a larger spread; after log2 the spread is more similar between the groups. (2) The obesity coefficient becomes a log2 fold change: a relative difference without a unit, which can be compared across all features (e.g. in the volcano plot). A few features (eosinophil count and percentage) contain zeros. For those we first add half of the smallest positive value, because log2(0) does not exist. The log2 values are stored in a new object `df_log`, so `df_mt` keeps the original values.
 
 ```{r}
 log2_safe <- function(x) {

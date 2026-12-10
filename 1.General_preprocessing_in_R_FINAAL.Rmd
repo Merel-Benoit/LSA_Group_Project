@@ -1,0 +1,242 @@
+---
+title: "open NHANES_data"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+date: "2026-11-19"
+---
+
+
+```{r}
+library(tidyverse)
+df_data <- read_csv("data/NHANES_20212023_codebook_filtered 1.csv")
+df_data
+# gives an explanation on what the variables mean
+# 486 rows × 4 columns (1 row per variable)
+
+# comment code:
+# - 1: comment = for example with "Weight comment" or BMIWT (column 41) a 3 means the person wore their clothes during weight measurement OR with "Standing height comment" or BMIHT (column 47) a 1 means this height couldn't be obtained and a 3 means the person wasn't standing completely straight 
+# - NA: nothing described 
+# THESE COMMENTS CAN BE FILTERED OUT DURING PREPROCESSING 
+```
+
+```{r}
+library(tidyverse)
+df <- read_csv("data/NHANES_20212023_merged_filtered 1.csv")
+df
+#These are the measurements of the 11.933 participants, 1 row per person
+
+```
+
+```{r}
+# WE FOLLOWED THE ORDER GIVEN IN THEORETICAL COURSE
+
+# 1/ Sample size
+dim(df) #dim shows number of column and rows
+
+# 2/ Looking at the different datatypes (for example: the first 20 columns)
+str(df[, 1:20])
+
+# 2b/ Special NHANES-codes (7, 9, 777, 999, 666666) get changed to NA before factorizing 
+# these numbers are typical missing codes in the NHANES dataset 
+special_codes <- list(
+  DMQMILIZ = c(7, 9), DMDYRUSR = c(77, 99), DMDEDUC2 = c(7, 9), DMDMARTZ = c(77, 99),
+  DMDBORN4 = c(77, 99), DMDHREDZ = c(7, 9), DMDHRMAZ = c(77, 99), DMDHSEDZ = c(7, 9),
+  RIDEXPRG = 3,
+  ALQ111 = c(7, 9), ALQ121 = c(77, 99), ALQ130 = c(777, 999), ALQ142 = c(77, 99),
+  ALQ270 = c(77, 99), ALQ280 = c(77, 99), ALQ151 = c(7, 9), ALQ170 = c(777, 999),
+  DBQ010 = c(7, 9), DBQ073A = c(77, 99), DBQ073B = c(77, 99), DBQ073C = c(77, 99),
+  DBQ073D = c(77, 99), DBQ073E = c(77, 99), DBQ073U = c(77, 99),
+  DBQ301 = c(7, 9), DBQ330 = c(7, 9), DBQ360 = c(7, 9), DBQ370 = c(7, 9), DBQ390 = c(7, 9),
+  DBQ400 = c(7, 9), DBQ421 = c(7, 9), DBQ424 = c(7, 9), DBQ930 = c(7, 9), DBQ935 = c(7, 9),
+  DBQ940 = c(7, 9), DBQ945 = c(7, 9),
+  DBD030 = c(666666, 777777, 999999), DBD041 = c(666666, 777777, 999999),
+  DBD050 = c(666666, 777777, 999999), DBD055 = c(666666, 777777, 999999),
+  DBD061 = c(666666, 777777, 999999), DBD381 = c(7777, 9999), DBD411 = c(7777, 9999),
+  ECD070A = c(7777, 9999), ECD070B = c(7777, 9999), ECQ080 = c(7, 9), ECQ090 = c(7, 9),
+  WHQ030E = c(7, 9), MCQ080E = c(7, 9),
+  LBXHA = 3, LBXHBC = 3, LBDHEG = 3, URXPREG = 3
+)
+
+#change the special codes to NA 
+for (v in names(special_codes)) {
+  if (v %in% names(df)) {
+    df[[v]][df[[v]] %in% special_codes[[v]]] <- NA
+  }
+}
+
+# 3/ factorizing
+df_as_factor <- df %>%
+  mutate(
+    # Change all text columns (chr) to factors = more memory-friendly
+    across(where(is.character), as.factor),
+    # Change all numeric columns with less than 10 unique values to factors
+    across(where(~ is.numeric(.x) && n_distinct(.x, na.rm = TRUE) <= 10), as.factor)
+  )
+
+# Check if they changed to factors 
+str(df_as_factor[, 1:20])
+
+print("Number of variables of each datatype for original NB_data")
+table(sapply(df, class))
+print("Number of variables of each datatype for the factorized NB_data")
+table(sapply(df_as_factor, class))
+
+```
+There are 11,933 samples and 486 features, consisting of both numerical and categorical variables. Since many categorical variables (such as RIDRETH1) are represented by numbers acting as scores, encoding them (factorization) is necessary.
+
+Now we can check our missing values.
+
+```{r}
+missing_summary <- df_as_factor %>%
+# new tible
+  summarise(across(everything(), ~sum(is.na(.)))) %>%
+  # for each column seen which cells are empty and count these
+  pivot_longer(everything(), names_to = "Variable", values_to = "Missing_Values") %>%
+  mutate(Missing_Percentage = (Missing_Values / nrow(df_as_factor)) * 100) %>%
+  arrange(desc(Missing_Percentage))
+
+print(missing_summary,n = 20)
+
+```
+
+```{r}
+missing_summary %>%
+  ggplot(aes(x = reorder(Variable, Missing_Percentage), y = Missing_Percentage)) +
+  geom_col(fill = "blue") +
+  coord_flip() +
+  labs(title = "Percentage of Missing Values by Variable", x = "Features", y = "Percentage of Missing Values") +
+  theme(
+    axis.text.y = element_blank(),
+    axis.ticks.y = element_blank()
+  )
+```
+#Why might there be missing values in the NHANES dataset?
+1. Target-group-specific questions (skip patterns): Many questions in NHANES are only asked of specific demographic groups (e.g., questions about pregnancy are only posed to women, while questions regarding employment, alcohol consumption, or sexual behavior are directed only at adults). For other participants, these values are recorded as NaN (Not a Number).
+2. Non-participation in follow-up components: NHANES consists of both an in-home interview and a medical examination at a Mobile Examination Center (MEC). Some individuals may complete the interview but fail to show up for the physical/laboratory examination.
+3. Refusals or "Don't know" responses: Participants may decline to answer sensitive questions, or they may simply not know the answer.
+
+#How can this be addressed (handling missingness)?
+The approach depends on the analysis you intend to perform:
+
+1. Removing columns: Columns with an extremely high proportion of missing values (e.g., > 80%) can often be dropped, provided they are not critical to the research.
+2. Imputation: Filling in missing values using, for example, the mean or median (for numerical data) or the mode (for categorical data). For more complex analyses, multiple imputation (MICE) can be employed.
+3. Removing rows (listwise deletion): Retaining only those rows that are complete for all variables selected for your study. Note, however, that this can lead to selective attrition (bias) if the data are not missing at random.
+
+#Dealing with missing values
+Based on the horizontal bar chart in R, we have set a threshold of 80%. (Features with more than 80% missing values will be removed from our dataset.)
+
+
+
+```{r}
+# 1. Bewaar de oorspronkelijke dataset, zodat we kunnen berekenen hoeveel rijen en kolommen verwijderd zijn.
+#    (In R maakt een toewijzing al een kopie, dus df blijft ongewijzigd.)
+df_clean <- df_as_factor
+
+# 2. Behoud alleen de personen die het medisch onderzoek effectief hebben gedaan (RIDSTATR == 2)
+df_clean <- df_clean[which(df_clean$RIDSTATR == 2), ]
+
+# 3. Verwijder alleen de kolommen die voor meer dan 80% leeg zijn (behoud >= 20% niet-lege waarden)
+niet_leeg <- colSums(!is.na(df_clean))
+df_clean <- df_clean[, niet_leeg >= nrow(df_clean) * 0.20, drop = FALSE]
+
+# 4. Print de oude en nieuwe aantallen
+print(paste("Original dimensions:", nrow(df), "rows,", ncol(df), "columns"))
+print(paste("New dimensions:", nrow(df_clean), "rows,", ncol(df_clean), "columns"))
+print(paste("Removed columns:", ncol(df) - ncol(df_clean)))
+print(paste("Removed rows:", nrow(df) - nrow(df_clean)))
+
+```
+
+```{r}
+# 1. Selecteer alle numerieke kolommen (zonder SEQN, want dat is de ID/tijdsfactor)
+num_cols <- sapply(df_clean, is.numeric)
+num_cols["SEQN"] <- FALSE
+X_pca <- df_clean[, num_cols, drop = FALSE]
+
+# Verwijder kolommen zonder variantie (constante waarden) of die volledig NA zijn
+X_pca <- X_pca[, sapply(X_pca, function(x) sum(!is.na(x)) > 0 && sd(x, na.rm = TRUE) > 0), drop = FALSE]
+
+# 2. Tijdelijke imputatie (mediaan) & schaling
+X_pca_imp <- as.data.frame(lapply(X_pca, function(x) {
+  x[is.na(x)] <- median(x, na.rm = TRUE)
+  return(x)
+}))
+X_pca_scaled <- scale(X_pca_imp)
+
+# 3. PCA uitvoeren
+pca <- prcomp(X_pca_scaled, center = FALSE, scale. = FALSE)
+coords <- pca$x[, 1:2]
+var_exp <- (pca$sdev^2 / sum(pca$sdev^2)) * 100
+
+
+# 4. Dataframe voorbereiden met exact dezelfde groepen als in Python
+seqn_breaks <- quantile(df_clean$SEQN, probs = seq(0, 1, length.out = 4), na.rm = TRUE)
+
+df_pca <- data.frame(
+  PC1 = coords[, 1],
+  PC2 = coords[, 2],
+  Leeftijdsgroep = cut(
+    df_clean$RIDAGEYR,
+    breaks = c(-Inf, 17, 50, Inf),
+    labels = c("Child (<18)", "Adult (18-50)", "Elder people (50+)")
+  ),
+  SEQN_groep = cut(
+    df_clean$SEQN,
+    breaks = seqn_breaks,
+    include.lowest = TRUE,
+    labels = c("Batch 1", "Batch 2", "Batch 3")
+  )
+)
+
+# 5. Plot 1: PCA gekleurd op Biologie (Leeftijdsgroep)
+p1 <- ggplot(df_pca, aes(x = PC1, y = PC2, color = Leeftijdsgroep)) +
+  geom_point(alpha = 0.5, size = 1.3) +
+  scale_color_manual(values = c("Child (<18)" = "#E41A1C", "Adult (18-50)" = "#377EB8", "Elder people (50+)" = "#4DAF4A")) +
+  labs(
+    title = "PCA colored by Biology (Age group)",
+    x = paste0("PC1 (", round(var_exp[1], 1), "% variance)"),
+    y = paste0("PC2 (", round(var_exp[2], 1), "% variance)"),
+    color = "Agegroup (Biology)"
+  ) +
+  theme_bw()
+
+# 6. Plot 2: PCA gekleurd op Technische Factor (ID Batch)
+p2 <- ggplot(df_pca, aes(x = PC1, y = PC2, color = SEQN_groep)) +
+  geom_point(alpha = 0.5, size = 1.3) +
+  scale_color_manual(values = c("Batch 1" = "#E41A1C", "Batch 2" = "#377EB8", "Batch 3" = "#4DAF4A")) +
+  labs(
+    title = "PCA colored by Technical Factor (ID Batch)",
+    x = paste0("PC1 (", round(var_exp[1], 1), "% variance)"),
+    y = paste0("PC2 (", round(var_exp[2], 1), "% variance)"),
+    color = "SEQN_groep (Technical)"
+  ) +
+  theme_bw()
+
+print(p1)
+print(p2)
+  
+
+```
+PCA plot: the first PCA plot shows grouping by age → this is a biological effect. In the second PCA plot, the data is grouped by batch where an equal distribution is seen (no groups are formed), so we don't have a batch effect.
+
+```{r}
+library(dplyr)
+library(gridExtra)
+
+# Combineer p1 en p2 naast elkaar (ncol = 2)
+samengevoegde_pca <- arrangeGrob(p1, p2, ncol = 2)
+
+# Sla het geheel op als één scherpe JPEG
+ggsave("pca_gecombined.jpeg", plot = samengevoegde_pca, width = 14, height = 5, dpi = 300)
+```
+
+
+
+
+#further preprocessing happens in Python 
+```{r}
+write.csv(df_clean, file = "data/NHANES_data_cleaned.csv", row.names = FALSE)
+```
+
