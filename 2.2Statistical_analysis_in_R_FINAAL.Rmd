@@ -47,7 +47,7 @@ df %>%
 
 
 ```
-For RIAGENDR, there are no missing values in this preprocessed dataset. For MEAN_SYS_BP and BMXBMI, there are missing values, though many have already been filtered out because participants without a known systolic blood pressure often also lack BMXBMI since they did not attend the medical examination (see RIAGENDR == 2 in the general preprocessing).
+For RIAGENDR, there are no missing values in this preprocessed dataset. For MEAN_SYS_BP and BMXBMI, there are missing values, though many have already been filtered out because participants without a known systolic blood pressure often also lack BMXBMI since they did not attend the medical examination (see RIDSTATR == 2 in the general preprocessing).
 
 
 ```{r}

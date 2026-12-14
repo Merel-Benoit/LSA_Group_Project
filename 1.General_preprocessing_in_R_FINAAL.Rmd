@@ -112,6 +112,12 @@ missing_summary %>%
     axis.ticks.y = element_blank()
   )
 ```
+
+```{r}
+ggsave("output/missing_values_juist.jpg", width = 8, height = 5, dpi = 300)
+```
+
+
 #Why might there be missing values in the NHANES dataset?
 1. Target-group-specific questions (skip patterns): Many questions in NHANES are only asked of specific demographic groups (e.g., questions about pregnancy are only posed to women, while questions regarding employment, alcohol consumption, or sexual behavior are directed only at adults). For other participants, these values are recorded as NaN (Not a Number).
 2. Non-participation in follow-up components: NHANES consists of both an in-home interview and a medical examination at a Mobile Examination Center (MEC). Some individuals may complete the interview but fail to show up for the physical/laboratory examination.
