@@ -1,8 +1,9 @@
 ---
 title: "Part 2"
 output:
-  pdf_document: default
+  word_document: default
   html_document: default
+  pdf_document: default
 date: "2026-11-26"
 ---
 
@@ -153,12 +154,12 @@ confint(model_basis)
 
 
 The overall F-statistic is highly statistically significant (F(4, 5800) = 292.6, p < 2.2e-16). The adjusted R-squared is 0.1673, indicating that BMI, sex, age, and their interaction together explain 16.73% of the variance in log-transformed mean systolic blood pressure.
-The intercept (4.6202) represents the predicted log-systolic blood pressure for the reference group (men) when all predictors are equal to zero—specifically at age 0 and log(BMI) = 0 (which corresponds to a BMI of 1 kg/m²).
-Looking at the individual main effects, the association between log(BMI) and log(SBP) in the reference group (men) is small and not statistically significant (β = 0.0115, 95% CI [-0.0134, 0.0365], p = 0.3638). 
-Furthermore, women have a significantly lower baseline intercept than men (4.6202 - 0.1246 = 4.4956, p = 0.0214), whereas age has a strong, positive, and statistically significant effect on log-systolic blood pressure (β = 0.00315 per year, p < 2e-16).
+The intercept (4.6121) represents the predicted log-systolic blood pressure for the reference group (men) when all predictors are equal to zero—specifically at age 0 and log(BMI) = 0 (which corresponds to a BMI of 1 kg/m²).
+Looking at the individual main effects, the association between log(BMI) and log(SBP) in the reference group (men) is small and not statistically significant (β = 0.0113, 95% CI [-0.0130, 0.0356], p = 0.3629). 
+Furthermore, women have a significantly lower baseline intercept than men (4.6202 - 0.1223 = 4.4898, p = 0.0193), whereas age has a strong, positive, and statistically significant effect on log-systolic blood pressure (β = 0.00318 per year, p < 2e-16).
 
 
-However, our primary research question specifically focuses on the interaction term (BMXBMI_log:RIAGENDRwoman). The estimated interaction coefficient is β = 0.0259 (95% CI [-0.0053, 0.0571], p = 0.1042). While this suggests a slightly steeper positive slope between log(BMI) and log(SBP) in women (0.0115 + 0.0259 = 0.0374) compared to men (0.0115), the p-value exceeds 0.05 and the 95% confidence interval includes zero. Consequently, this difference is not statistically significant, and we fail to reject the null hypothesis: after adjusting for age, the association between BMI and systolic blood pressure does not significantly differ between men and women.
+However, our primary research question specifically focuses on the interaction term (BMXBMI_log:RIAGENDRwoman). The estimated interaction coefficient is β = 0.0254 (95% CI [-0.0051, 0.0558], p = 0.1023). While this suggests a slightly steeper positive slope between log(BMI) and log(SBP) in women (0.0113 + 0.0254 = 0.0367) compared to men (0.0113), the p-value exceeds 0.05 and the 95% confidence interval includes zero. Consequently, this difference is not statistically significant, and we fail to reject the null hypothesis: after adjusting for age, the association between BMI and systolic blood pressure does not significantly differ between men and women.
 To further visualize and interpret these findings, we display the results using bar plots below and back-transform the predicted values from the log scale to the original mmHg scale.
 
 ```{r}
@@ -231,6 +232,7 @@ tabel_model
 ```
 ```{r}
 library(dplyr)
+library(gridExtra)
 
 jpeg("tabel_model.jpeg", width = 1800, height = 600, res = 300)
 grid.table(tabel_model)
@@ -249,6 +251,6 @@ exp(coef(model_basis))
 After cleaning the NHANES dataset and selecting complete cases (n = 5,805), we used a multivariable linear regression model on the log-log scale to investigate whether the association between BMI and mean systolic blood pressure differs between men and women, adjusting for age as a confounder.
 The results show that the interaction term between log-BMI and sex (BMXBMI_log:RIAGENDRwoman) is not statistically significant (β = 0.0259, p = 0.1042 > 0.05). At the 5% significance level, we therefore fail to reject the null hypothesis. This finding is visually supported by our bar plot, where the differences between lower and higher BMI groups follow a roughly parallel pattern for men and women within each age category.
 
-In conclusion, the relationship between BMI and systolic blood pressure does not significantly differ between men and women after adjusting for age. Back-transforming the coefficients (exp()) confirms that systolic blood pressure is primarily driven by age—increasing by approximately 0.32% per additional year of life (exp(0.00315) = 1.0032)—while women exhibit an approximately 11.7% lower baseline systolic blood pressure than men (exp(-0.1246) = 0.8828).
+In conclusion, the relationship between BMI and systolic blood pressure does not significantly differ between men and women after adjusting for age. Back-transforming the coefficients (exp()) confirms that systolic blood pressure is primarily driven by age—increasing by approximately 0.32% per additional year of life (exp(0.00315) = 1.0032)—while women exhibit an approximately 11.5% lower baseline systolic blood pressure than men (exp(-0.1223) = 0.8848).
 
 
