@@ -1,0 +1,256 @@
+---
+title: "Part 2"
+output:
+  word_document: default
+  html_document: default
+  pdf_document: default
+date: "2026-11-26"
+---
+
+
+```{r}
+library(tidyverse)
+df <- read_csv("data/volledige_data_voor_R.csv")
+df
+
+```
+
+The preprocessed data will be used to run the statistical analysis in Part 2. This examines wether the effect of BMI on mean systolic blood pressure differs between men and women (the interaction effect).In addition to testing this primary interaction hypothesis, the individual main effects and covariates in the model will also be interpreted.
+
+Outcome (dependent variable): Systolic blood pressure (MEAN_SYS_BP_log)
+
+Explanatory (independent) variables: Sex (RIAGENDR) and BMI (BMXBMI_log)
+
+Systolic blood pressure is a continuous variable (note: already log-transformed during preprocessing). BMI is also a continuous variable (already log-transformed during preprocessing—see Python).
+
+By contrast, sex is a categorical (or binary) variable that can take only two values: male and female.
+
+This is a cross-sectional study (blood pressure measured at a single fixed time point), so time-to-event cannot be defined here.
+
+The following features are needed for the statistical model:
+
+- MEAN_SYS_BP_log
+- BMXBMI_log
+- RIAGENDR
+
+For a multivariable regression model, we only keep participants without missing values on these variables (see drop_na).
+
+```{r}
+# We zullen kijken hoeveel missende waarden er zijn en vanwaar ze komen
+#imputeren doen we niet omdat dit de uitkomstvariabele kan verstoren (bijv. de systolische bloeddruk mogen we hier niet imputeren!)
+df %>% 
+  select(MEAN_SYS_BP_log, BMXBMI_log, RIAGENDR) %>% 
+  mutate(RIAGENDR = factor(RIAGENDR, levels = c(1, 2), labels = c("Man", "Vrouw"))) %>% # door de omzetting van het R bestand naar het Python bestand hkan het factoriseren gewijzigd zijn waardoor we voor de zekerheid nagaan dat dit nog steeds een factor is
+  summarise(across(everything(), list(
+    aantal = ~ sum(is.na(.)),
+    procent = ~ round(mean(is.na(.)) * 100, 1)
+  )))
+
+
+```
+For RIAGENDR, there are no missing values in this preprocessed dataset. For MEAN_SYS_BP and BMXBMI, there are missing values, though many have already been filtered out because participants without a known systolic blood pressure often also lack BMXBMI since they did not attend the medical examination (see RIDSTATR == 2 in the general preprocessing).
+
+
+```{r}
+df_analyse_zonder_confounder <- df %>%
+  select(MEAN_SYS_BP_log, BMXBMI_log, RIAGENDR)%>%
+  mutate(RIAGENDR = factor(RIAGENDR, levels = c(1, 2), labels = c("Men", "Women"))) %>% # door de omzetting van het R bestand naar het Python bestand kan het factoriseren gewijzigd zijn waardoor we voor de zekerheid nagaan dat dit nog steeds een factor is
+  drop_na() 
+# we zullen de drop_na gebruiken aangezien we hierboven hebben gevonden dat er slechts een beperkt aantal waarden ontbreken, en dan is het een optie om alleen die waarden over te houden waarvoor we voldoende informatie hebben om de multivariate regressie op toe te passen
+
+nrow(df_analyse_zonder_confounder)
+table(df_analyse_zonder_confounder$RIAGENDR)
+  
+df_analyse_zonder_confounder
+```
+This yields 7,453 usable observations, consisting of 3,446 men and 4,007 women. We need enough observations to have sufficient statistical power. With this sample size, that is certainly the case (a common rule of thumb is about 20 observations per parameter, so 4 * 20 = 80 observations here, meaning 7,453 provides ample power).
+
+Age could be a potential confounder (as also described in the paper Prevalence and Trends in Obesity Among US Adults, 1999-2008). Therefore, age will also be included in the analysis. However, it is clearly stated that the study focuses on adults, defined as the population over 20 years of age, because that gives a more realistic picture of the actual association between age, sex, BMI, and systolic blood pressure. For this reason, we will first filter by age in the dataset and remove all corresponding rows so that only observations from the 20+ population remain.
+
+(Age is also a continuous variable.)
+
+```{r}
+df_analyse <- df %>%
+  select(MEAN_SYS_BP_log, BMXBMI_log, RIAGENDR, RIDAGEYR) %>%
+  mutate(RIAGENDR = factor(RIAGENDR, levels = c(1, 2), labels = c("Man", "Woman"))) %>% # door de omzetting van het R bestand naar het Python bestand hkan het factoriseren gewijzigd zijn waardoor we voor de zekerheid nagaan dat dit nog steeds een factor is
+  filter(RIDAGEYR >= 20) %>%
+  drop_na() 
+df_analyse
+
+# Controleer het nieuwe aantal observaties en de verdeling per geslacht
+nrow(df_analyse)
+table(df_analyse$RIAGENDR)
+```
+This new number of observations still provides sufficient statistical power to run a multivariate regression model.
+
+A multivariate linear regression model will be used to model these variables because we want to predict a continuous dependent variable from multiple explanatory variables (both continuous and categorical).
+
+###Null hypothesis:
+- The effect of BMI on systolic blood pressure does not differ significantly between men and women, adjusting for age.
+
+###Alternative hypothesis:
+- The effect of BMI on systolic blood pressure does differ significantly between men and women, adjusting for age.
+
+
+```{r}
+library(tidyverse)
+
+#Bouw het lineaire regressiemodel met interactieterm (*)
+# We gebruiken de log-getransformeerde variabelen uit Python (die waren symmetrischer verdeeld)
+
+#order is important (cannot put BMI in front of "~" because we would then be looking at reverse relationship)
+model_basis <- lm(MEAN_SYS_BP_log ~ BMXBMI_log * RIAGENDR + RIDAGEYR, data = df_analyse)
+model_basis
+
+```
+R uses men as the reference category and compares women against them.
+
+- Intercept) = 4.612110: Baseline predicted MEAN_SYS_BP_log when BMXBMI_log = 0 (roughly BMI $\approx 0$ on the log1p scale), RIAGENDR = Man (0), and RIDAGEYR = 0—a mathematical baseline rather than a realistic clinical profile.
+
+- BMXBMI_log = 0.011273: For men (RIAGENDR = Man), a 1% increase in BMXBMI + 1 is associated with an approximate 0.0113% increase in MEAN_SYS_BP + 1, holding age constant.
+
+- RIAGENDRWoman = -0.122342: At BMXBMI_log = 0 and age 0, the baseline intercept shift for women relative to men is -0.122342 on the log scale (because an interaction term is present, this main effect alone does not represent the difference between men and women at typical BMI and age values).
+
+- RIDAGEYR = 0.003176: Each additional year of age (RIDAGEYR) is associated with an approximate 0.32% (0.003176 on the log scale) increase in MEAN_SYS_BP + 1, holding BMI and sex constant.
+
+- BMXBMI_log:RIAGENDRWoman = 0.025358: The interaction effect—the slope of BMXBMI_log on MEAN_SYS_BP_log is 0.025358 higher for women than for men (0.011273 + 0.025358 = 0.036631 total slope for women), adjusting for age.
+
+###We need to check whether all assumptions of this model are met.
+
+#The 4 standard assumptions via plot()
+
+```{r}
+plot(model_basis, sub.caption = "lm(mean systolic blood pressure ~ BMI * gender + age(years)")
+```
+```{r}
+jpeg("output/diagnostische_plots.jpg", width = 10, height = 8, units = "in", res = 300)
+par(mfrow = c(2, 2))
+plot(model_basis, sub.caption = "lm(log(mean_SBP) ~ log(BMI) * gender + age)")
+dev.off()
+```
+
+
+- independence of observations: This depends on the study design (each row represents one unique participant in the NHANES dataset).
+- Linearity (looking at Residuals vs. Fitted): The red line stays roughly around 0 without curvature, so this assumption is met.
+- Normality of residuals (Q–Q plot): Roughly normally distributed, though tails appear at both ends despite the log transformation.
+- Homoscedasticity (Scale–Location and Residuals vs. Fitted): Points are fairly evenly spread (no clear funnel pattern from narrow to wide).
+
+In addition, looking at Residuals vs. Fitted, there are no influential outliers—all points have low leverage, indicating no influential outliers distorting the model. 
+
+#vif() to check for multicollinearity
+
+```{r}
+library(car)
+vif(model_basis, type = "predictor")
+```
+A value of 1 means the variables are not correlated with one another; only when we have a value greater than 5 do we speak of serious multicollinearity (the regression model can no longer tell which variable to attribute the effect to, which is clearly not the case here).
+
+
+```{r}
+summary(model_basis)
+confint(model_basis)
+# om de betrouwbaarhiedsintervallen weer te geven
+```
+
+
+The overall F-statistic is highly statistically significant (F(4, 5800) = 292.6, p < 2.2e-16). The adjusted R-squared is 0.1673, indicating that BMI, sex, age, and their interaction together explain 16.73% of the variance in log-transformed mean systolic blood pressure.
+The intercept (4.6121) represents the predicted log-systolic blood pressure for the reference group (men) when all predictors are equal to zero—specifically at age 0 and log(BMI) = 0 (which corresponds to a BMI of 1 kg/m²).
+Looking at the individual main effects, the association between log(BMI) and log(SBP) in the reference group (men) is small and not statistically significant (β = 0.0113, 95% CI [-0.0130, 0.0356], p = 0.3629). 
+Furthermore, women have a significantly lower baseline intercept than men (4.6202 - 0.1223 = 4.4898, p = 0.0193), whereas age has a strong, positive, and statistically significant effect on log-systolic blood pressure (β = 0.00318 per year, p < 2e-16).
+
+
+However, our primary research question specifically focuses on the interaction term (BMXBMI_log:RIAGENDRwoman). The estimated interaction coefficient is β = 0.0254 (95% CI [-0.0051, 0.0558], p = 0.1023). While this suggests a slightly steeper positive slope between log(BMI) and log(SBP) in women (0.0113 + 0.0254 = 0.0367) compared to men (0.0113), the p-value exceeds 0.05 and the 95% confidence interval includes zero. Consequently, this difference is not statistically significant, and we fail to reject the null hypothesis: after adjusting for age, the association between BMI and systolic blood pressure does not significantly differ between men and women.
+To further visualize and interpret these findings, we display the results using bar plots below and back-transform the predicted values from the log scale to the original mmHg scale.
+
+```{r}
+df_analyse %>%
+  mutate(
+    BMI_groep = ifelse(BMXBMI_log < median(BMXBMI_log), "Lower BMI", "Higher BMI"),
+    Leeftijdsgroep = cut(
+      RIDAGEYR,
+      breaks = c(20, 40, 60, Inf),
+      labels = c("20-39 year", "40-59 year", "60+ year"),
+      right = FALSE
+    )
+  ) %>%
+  group_by(RIAGENDR, BMI_groep, Leeftijdsgroep) %>%
+  summarise(
+    gem_bp = mean(MEAN_SYS_BP_log),
+    se_bp = sd(MEAN_SYS_BP_log) / sqrt(n()),
+    .groups = "drop"
+  ) %>%
+  ggplot(aes(x = RIAGENDR, y = gem_bp, fill = BMI_groep)) +
+    geom_col(position = position_dodge(width = 0.9)) +
+  geom_errorbar(
+    aes(ymin = gem_bp - 1.96 * se_bp, ymax = gem_bp + 1.96 * se_bp),
+    width = 0.2,
+    linewidth = 0.7,
+    position = position_dodge(width = 0.9)
+  ) +
+  facet_wrap(~ Leeftijdsgroep) +
+  coord_cartesian(ylim = c(4.65, 5.00)) +
+  theme_classic() +
+  theme(axis.line.x = element_blank(), axis.ticks.x = element_blank()) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Mean log(Systolic Blood Pressure) per gender, BMI and age",
+    subtitle = "Error bars show the 95% confidence interval",
+    x = "Gender",
+    y = "Mean Log(Systolic Bloodpressure)",
+    fill = "BMI-group"
+  )
+```
+
+```{r}
+ggsave("bloeddruk_man_vrouw.jpeg", plot = last_plot(), width = 8, height = 5, dpi = 300)
+```
+
+
+First, looking from left to right across the age categories, mean log-systolic blood pressure increases substantially across all groups. This visually confirms that age (RIDAGEYR) is a strong predictor that accounts for a large portion of the blood pressure increase, justifying its inclusion as a confounder in our regression model.
+
+In addition, the previously observed significantly lower baseline intercept for women is clearly visible here, as the bars for women start noticeably lower than those for men in the two younger age categories (20–39 and 40–59 years). Regarding the main effect of BMI among men, the differences in bar height between the higher-BMI (green) and lower-BMI (orange) groups remain modest—and even reverse slightly with overlapping 95% confidence intervals in the 60+ age group—aligning with the non-significant main effect of log(BMI) in the continuous regression model (p = 0.3638).
+
+Most importantly, the plot directly supports our decision regarding the null hypothesis (H₀: the BMI × sex interaction is zero). Within each age stratum, the relative step between the lower-BMI (orange) and higher-BMI (green) bars follows a similar, roughly parallel pattern for both men and women rather than diverging sharply by sex. This visual consistency reinforces the non-significant interaction term in our multivariable model (β = 0.0259, p = 0.1042), confirming that we fail to reject H₀ and that the relationship between BMI and systolic blood pressure does not significantly differ between men and women when adjusted for age.
+
+
+
+
+```{r}
+library(tidyverse)
+
+coefs <- summary(model_basis)$coefficients
+ci <- confint(model_basis)
+
+tabel_model <- tibble(
+  Term = rownames(coefs),
+  Estimate = round(coefs[, "Estimate"], 3),
+  CI_95 = paste0(round(ci[, 1], 3), " to ", round(ci[, 2], 3)),
+  p_value = round(coefs[, "Pr(>|t|)"], 3)
+)
+
+tabel_model
+```
+```{r}
+library(dplyr)
+library(gridExtra)
+
+jpeg("tabel_model.jpeg", width = 1800, height = 600, res = 300)
+grid.table(tabel_model)
+dev.off()
+```
+
+
+
+Because both BMI and systolic blood pressure were modeled on the natural logarithmic scale, we back-transform the regression coefficients using exp() to interpret the effects on the original mmHg scale (as relative percentage changes):
+
+```{r}
+exp(coef(model_basis))
+```
+
+
+After cleaning the NHANES dataset and selecting complete cases (n = 5,805), we used a multivariable linear regression model on the log-log scale to investigate whether the association between BMI and mean systolic blood pressure differs between men and women, adjusting for age as a confounder.
+The results show that the interaction term between log-BMI and sex (BMXBMI_log:RIAGENDRwoman) is not statistically significant (β = 0.0259, p = 0.1042 > 0.05). At the 5% significance level, we therefore fail to reject the null hypothesis. This finding is visually supported by our bar plot, where the differences between lower and higher BMI groups follow a roughly parallel pattern for men and women within each age category.
+
+In conclusion, the relationship between BMI and systolic blood pressure does not significantly differ between men and women after adjusting for age. Back-transforming the coefficients (exp()) confirms that systolic blood pressure is primarily driven by age—increasing by approximately 0.32% per additional year of life (exp(0.00315) = 1.0032)—while women exhibit an approximately 11.5% lower baseline systolic blood pressure than men (exp(-0.1223) = 0.8848).
+
+
